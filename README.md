@@ -5,7 +5,7 @@ Student ID: **73438**. Optional advanced assignment — Team Project – IT.
 - Application: https://valeriia73438.github.io/vistula-task-manager-extended/
 - Repository: https://github.com/valeriia73438/vistula-task-manager-extended
 - Application metadata: https://valeriia73438.github.io/vistula-task-manager-extended/info.json
-- Statistics (after partner PR): https://valeriia73438.github.io/vistula-task-manager-extended/statistics.html
+- Statistics: https://valeriia73438.github.io/vistula-task-manager-extended/statistics.html
 
 Built from my own basic Task Manager as permitted by the assignment. This is a separate repository; the original project and its `public.tasks` table are unchanged. The account name `valeriia73438` is permitted for this submission, as confirmed by the student.
 
@@ -40,7 +40,7 @@ This version uses separate demonstration tables in the existing Supabase project
 2. Put its Project URL and **public publishable key** (`sb_publishable_...`) in `config.json`. Never commit a secret/service role key or database password.
 3. For local development, run `python3 -m http.server 8000` in the repository and visit http://localhost:8000. JavaScript modules and configuration loading require HTTP.
 4. In GitHub Pages settings, choose **Deploy from a branch → main → / (root)**.
-5. Have the partner submit `statistics.html` through a Pull Request, review and merge it, then verify the published statistics page.
+5. The partner statistics page was added through the incoming PR linked below. Verify it after deploying a new copy.
 
 ## REST API examples
 
@@ -90,17 +90,17 @@ The category example creates a new test category. Use a different name on repeat
 ## Team collaboration
 
 - **Outgoing PR — merged:** [Task statistics page — student 73438](https://github.com/73952id/vistula-task-manager-extended/pull/1), authored by `valeriia73438` and merged by `73952id`.
-- **Incoming statistics PR — pending:** the partner must add `statistics.html` to **this** repository and include their own student ID (**73952**). Replace this pending entry with the merged PR link.
+- **Incoming PR — merged:** [Task statistics page — student 73952](https://github.com/valeriia73438/vistula-task-manager-extended/pull/1), authored by `73952id` and merged by `valeriia73438`. Adds `statistics.html` to this repository with contributor ID **73952**.
 
 The old working fork was renamed to [vistula-task-manager-extended-partner-fork](https://github.com/valeriia73438/vistula-task-manager-extended-partner-fork); its history and the outgoing PR were preserved.
 
-For the partner: import `listRows` from `./api.js`. Use `listRows('extended_tasks', 'id,completed,category_id')` and `listRows('extended_categories', 'id,name')`. Show total/completed/incomplete counts, completion percentage (0% for no tasks), every category including zero-task categories, your student ID, and a **Refresh Statistics** button. Fetch data on initial load and on refresh. The main page already links to `statistics.html`. Do not add a copy of the owner's outgoing statistics page directly; the incoming contribution must come from the partner's account through a PR.
+The statistics page imports `listRows` from `./api.js`, reads `id,completed,category_id` from `extended_tasks` and `id,name` from `extended_categories`, and dynamically computes total/completed/incomplete counts, completion percentage (rounded to a whole percent, 0% for no tasks), and counts for every category, including categories without tasks. Data is fetched on opening and on **Refresh Statistics**. Category names are rendered as text and API errors permit retrying.
 
 ## Completion status
 
 The application is published on GitHub Pages from the root of main with HTTPS. Separate Supabase tables, the foreign key, RLS policies and public demo grants are configured. On 6 December 2026, live REST API checks passed for CRUD, relational reads, combined filters, category changes, default completion status and foreign-key rejection. Browser checks on the published website passed for creating a category, task CRUD, editing title/description/category, both completion states, combined filters, persistence after reload, duplicate-category error/recovery, and info.json. Temporary verification tasks were deleted; Group project remains as an example category. API pagination was additionally tested with 1,101 mocked rows.
 
-**Remaining requirement:** the partner must add statistics.html through an incoming PR. The link is already present on the main page; the page will become available after that PR is merged. Add the incoming PR URL above and verify its live statistics before submission. The outgoing statistics PR is already merged. The advanced assignment is not fully complete yet.
+Both reciprocal statistics PRs are merged by their receiving repository owners. The incoming page passed calculation tests for empty and mixed data, zero-task categories, rounding, refresh, request failure and retry. A browser check with real Supabase test data correctly displayed 3 tasks, 1 completed, 2 incomplete, 33%, University: 2, Work: 1, Personal: 0 and Group project: 0. Only those three temporary review tasks were deleted after testing.
 
 ## Submission and assessment
 
