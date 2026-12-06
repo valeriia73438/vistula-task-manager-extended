@@ -32,3 +32,16 @@ footer { margin-top: 28px; }
 a { color: #1754bc; }
 [hidden] { display: none !important; }
 @media (max-width: 480px) { main { padding: 24px 14px; } .panel, .task-item { padding: 18px; } }
+
+/* Extended assignment layout */
+main { max-width: 1180px; }
+.extended-layout { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.categories-panel { margin-top: 20px; }
+select { width: 100%; padding: 12px; border: 1px solid #8296a8; border-radius: 7px; color: inherit; background: white; font: inherit; }
+.task-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+.task-filters label { margin-top: 0; }
+.task-category { color: #486074; font-size: .9rem; }
+#category-list { padding-left: 20px; overflow-wrap: anywhere; }
+.extended-layout .list-heading { margin-top: 0; gap: 12px; }
+@media (max-width: 760px) { .extended-layout { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .task-filters { grid-template-columns: 1fr; } }

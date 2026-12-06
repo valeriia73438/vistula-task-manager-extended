@@ -1,78 +1,79 @@
-'use strict';
+import { listRows, request } from './api.js';
 
-const form = document.getElementById('task-form');
-const titleInput = document.getElementById('task-title');
-const descriptionInput = document.getElementById('task-description');
-const submitButton = document.getElementById('task-submit');
-const cancelButton = document.getElementById('cancel-edit');
-const list = document.getElementById('task-list');
-const statusMessage = document.getElementById('status-message');
-const refreshButton = document.getElementById('refresh-tasks');
-let config;
+const byId = id => document.getElementById(id);
+const taskForm = byId('task-form');
+const titleInput = byId('task-title');
+const descriptionInput = byId('task-description');
+const categoryInput = byId('task-category');
+const categoryForm = byId('category-form');
+const categoryName = byId('category-name');
+const categoryFilter = byId('category-filter');
+const statusFilter = byId('status-filter');
+const taskList = byId('task-list');
+const status = byId('status-message');
 let tasks = [];
+let categories = [];
 let editingId = null;
 let busy = false;
+let ready = false;
 
 function showStatus(message, error = false) {
-  statusMessage.textContent = message;
-  statusMessage.classList.toggle('error', error);
+  status.textContent = message;
+  status.classList.toggle('error', error);
 }
 
 function setBusy(value) {
   busy = value;
-  form.querySelectorAll('input, textarea, button').forEach(element => { element.disabled = value; });
-  list.querySelectorAll('button').forEach(element => { element.disabled = value; });
-  refreshButton.disabled = value;
+  taskForm.querySelectorAll('input, textarea, select, button').forEach(el => { el.disabled = value || !ready || !categories.length; });
+  categoryForm.querySelectorAll('input, button').forEach(el => { el.disabled = value || !ready; });
+  taskList.querySelectorAll('button').forEach(el => { el.disabled = value; });
+  categoryFilter.disabled = value || !ready;
+  statusFilter.disabled = value || !ready;
+  byId('refresh-tasks').disabled = value;
 }
 
-async function request(path, options = {}) {
-  const response = await fetch(`${config.supabaseUrl}/rest/v1/${config.tableName}${path}`, {
-    ...options,
-    headers: {
-      apikey: config.supabasePublishableKey,
-      'Content-Type': 'application/json',
-      Prefer: 'return=representation',
-      ...options.headers
-    },
-    signal: AbortSignal.timeout(15000)
-  });
-  const text = await response.text();
-  let body;
-  try { body = text ? JSON.parse(text) : null; } catch { body = null; }
-  if (!response.ok) throw new Error(body?.message || `Request failed (HTTP ${response.status}).`);
-  return body;
-}
-
-async function loadTasks() {
-  // Paginate so a project with more than the default REST row limit still displays all tasks.
-  const loaded = [];
-  let offset = 0;
-  while (true) {
-    const page = await request(`?select=*&order=id.asc&limit=100&offset=${offset}`);
-    if (!Array.isArray(page)) throw new Error('The API returned an invalid task list.');
-    if (!page.length) break;
-    loaded.push(...page);
-    offset += page.length;
+function fillCategories(select, includeAll) {
+  const previous = select.value;
+  select.replaceChildren();
+  if (includeAll) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'All categories';
+    select.append(option);
   }
-  tasks = loaded;
-  renderTasks();
+  for (const category of categories) {
+    const option = document.createElement('option');
+    option.value = String(category.id);
+    option.textContent = category.name;
+    select.append(option);
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
 }
 
-function resetForm() {
-  editingId = null;
-  form.reset();
-  submitButton.textContent = 'Add task';
-  document.getElementById('form-heading').textContent = 'New task';
-  cancelButton.hidden = true;
+function renderCategories() {
+  fillCategories(categoryInput, false);
+  fillCategories(categoryFilter, true);
+  const list = byId('category-list');
+  list.replaceChildren();
+  for (const category of categories) {
+    const item = document.createElement('li');
+    item.textContent = category.name;
+    list.append(item);
+  }
+  if (!categories.length) {
+    const item = document.createElement('li');
+    item.textContent = 'Add a category before creating tasks.';
+    list.append(item);
+  }
 }
 
 function renderTasks() {
-  list.replaceChildren();
+  taskList.replaceChildren();
   if (!tasks.length) {
     const empty = document.createElement('p');
     empty.className = 'empty';
-    empty.textContent = 'No tasks yet. Add your first task above.';
-    list.append(empty);
+    empty.textContent = 'No tasks match these filters.';
+    taskList.append(empty);
   }
   for (const task of tasks) {
     const item = document.createElement('article');
@@ -82,66 +83,104 @@ function renderTasks() {
     for (const [tag, className, value] of [
       ['h3', 'task-title', task.title],
       ['p', 'task-description', task.description || ''],
+      ['p', 'task-category', `Category: ${task.category?.name || categories.find(category => String(category.id) === String(task.category_id))?.name || 'Unavailable'}`],
       ['span', 'task-status', task.completed ? 'Completed' : 'Incomplete']
     ]) {
-      const element = document.createElement(tag);
-      element.className = className;
-      element.textContent = value;
-      item.append(element);
+      const el = document.createElement(tag);
+      el.className = className;
+      el.textContent = value;
+      item.append(el);
     }
     const actions = document.createElement('div');
     actions.className = 'actions';
-    for (const [className, label, action] of [
-      ['edit-task', 'Edit', 'edit'],
-      ['toggle-task', task.completed ? 'Mark incomplete' : 'Mark completed', 'toggle'],
-      ['delete-task', 'Delete', 'delete']
-    ]) {
+    for (const [action, label] of [['edit', 'Edit'], ['toggle', task.completed ? 'Mark incomplete' : 'Mark completed'], ['delete', 'Delete']]) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `${className} secondary`;
-      button.textContent = label;
+      button.className = `${action}-task secondary`;
       button.dataset.action = action;
-      button.disabled = busy;
+      button.textContent = label;
       actions.append(button);
     }
     item.append(actions);
-    list.append(item);
+    taskList.append(item);
   }
 }
 
-async function runOperation(operation, successMessage) {
+function resetForm() {
+  editingId = null;
+  taskForm.reset();
+  byId('form-heading').textContent = 'New task';
+  byId('task-submit').textContent = 'Add task';
+  byId('cancel-edit').hidden = true;
+}
+
+function currentFilters() {
+  const filters = {};
+  if (categoryFilter.value) filters.category_id = `eq.${categoryFilter.value}`;
+  if (statusFilter.value) filters.completed = `eq.${statusFilter.value}`;
+  return filters;
+}
+
+async function loadData() {
+  const [nextCategories, nextTasks] = await Promise.all([
+    listRows('extended_categories', 'id,name'),
+    listRows('extended_tasks', 'id,title,description,completed,category_id,category:extended_categories(name)', currentFilters())
+  ]);
+  categories = nextCategories;
+  tasks = nextTasks;
+  ready = true;
+  renderCategories();
+  renderTasks();
+}
+
+async function operation(action, success) {
   if (busy) return;
   setBusy(true);
   showStatus('Working…');
   try {
-    await operation();
-    showStatus(successMessage);
+    await action();
+    showStatus(success);
   } catch (error) {
-    showStatus(error.name === 'TimeoutError' ? 'The request timed out. Check your connection and try again.' : error.message, true);
-  } finally {
-    setBusy(false);
-  }
+    showStatus(error.name === 'TimeoutError' ? 'The request timed out. Please try Refresh again.' : error.message, true);
+  } finally { setBusy(false); }
 }
 
-form.addEventListener('submit', event => {
+async function reloadAfterChange() {
+  try { await loadData(); }
+  catch (error) { throw new Error(`Change saved, but the list could not be refreshed: ${error.message}`); }
+}
+
+taskForm.addEventListener('submit', event => {
   event.preventDefault();
   const title = titleInput.value.trim();
   if (!title) { showStatus('Please enter a task title.', true); titleInput.focus(); return; }
+  if (!categories.some(category => String(category.id) === categoryInput.value)) { showStatus('Please select a category.', true); return; }
   const id = editingId;
-  const record = { title, description: descriptionInput.value.trim() };
-  return runOperation(async () => {
-    const changed = await request(id === null ? '' : `?id=eq.${encodeURIComponent(id)}`, {
+  const body = { title, description: descriptionInput.value.trim(), category_id: categoryInput.value };
+  return operation(async () => {
+    const changed = await request('extended_tasks', {
       method: id === null ? 'POST' : 'PATCH',
-      body: JSON.stringify(id === null ? { ...record, completed: false } : record)
+      query: id === null ? {} : { id: `eq.${id}` },
+      body: id === null ? { ...body, completed: false } : body
     });
-    if (!changed?.length) throw new Error('This task is no longer available. Refresh the list.');
+    if (!changed.length) throw new Error('This task is no longer available. Refresh the list.');
     resetForm();
-    showStatus('Task saved. Refreshing the list…');
-    try { await loadTasks(); } catch (error) { throw new Error(`Task saved, but the list could not be refreshed: ${error.message}`); }
+    await reloadAfterChange();
   }, 'Task saved.');
 });
 
-list.addEventListener('click', event => {
+categoryForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = categoryName.value.trim();
+  if (!name) { showStatus('Please enter a category name.', true); categoryName.focus(); return; }
+  return operation(async () => {
+    await request('extended_categories', { method: 'POST', body: { name } });
+    categoryForm.reset();
+    await reloadAfterChange();
+  }, 'Category added.');
+});
+
+taskList.addEventListener('click', event => {
   const button = event.target.closest('button[data-action]');
   if (!button || busy) return;
   const id = button.closest('.task-item').dataset.id;
@@ -151,48 +190,27 @@ list.addEventListener('click', event => {
     editingId = id;
     titleInput.value = task.title;
     descriptionInput.value = task.description || '';
-    submitButton.textContent = 'Save changes';
-    document.getElementById('form-heading').textContent = 'Edit task';
-    cancelButton.hidden = false;
+    categoryInput.value = String(task.category_id);
+    byId('form-heading').textContent = 'Edit task';
+    byId('task-submit').textContent = 'Save changes';
+    byId('cancel-edit').hidden = false;
     titleInput.focus();
-    showStatus('Editing task. Save your changes or cancel.');
+    showStatus('Editing task. Save changes or cancel.');
     return;
   }
   const deleting = button.dataset.action === 'delete';
-  return runOperation(async () => {
-    const changed = await request(`?id=eq.${encodeURIComponent(id)}`, {
-      method: deleting ? 'DELETE' : 'PATCH',
-      ...(deleting ? {} : { body: JSON.stringify({ completed: !task.completed }) })
+  return operation(async () => {
+    const changed = await request('extended_tasks', {
+      method: deleting ? 'DELETE' : 'PATCH', query: { id: `eq.${id}` },
+      ...(deleting ? {} : { body: { completed: !task.completed } })
     });
-    if (!changed?.length) throw new Error('This task is no longer available. Refresh the list.');
+    if (!changed.length) throw new Error('This task is no longer available. Refresh the list.');
     if (deleting && editingId === id) resetForm();
-    try { await loadTasks(); } catch (error) { throw new Error(`Change saved, but the list could not be refreshed: ${error.message}`); }
+    await reloadAfterChange();
   }, deleting ? 'Task deleted.' : 'Task status updated.');
 });
 
-cancelButton.addEventListener('click', () => { resetForm(); showStatus('Editing cancelled.'); });
-refreshButton.addEventListener('click', () => {
-  if (busy) { window.location.reload(); return; }
-  return runOperation(loadTasks, 'Tasks refreshed.');
-});
-
-async function initialize() {
-  await runOperation(async () => {
-    const response = await fetch('config.json', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Could not load config.json. Serve this folder over HTTP.');
-    config = await response.json();
-    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(config.supabaseUrl) ||
-        !config.supabasePublishableKey?.startsWith('sb_publishable_') ||
-        config.supabasePublishableKey.includes('REPLACE') || config.tableName !== 'tasks') {
-      throw new Error('Setup required: enter your Supabase Project URL and public publishable key in config.json.');
-    }
-    config.supabaseUrl = config.supabaseUrl.replace(/\/$/, '');
-    await loadTasks();
-  }, 'Tasks loaded.');
-  if (!config || statusMessage.classList.contains('error')) {
-    // Keep Refresh available to retry after fixing the configuration.
-    setBusy(true);
-    refreshButton.disabled = false;
-  }
-}
-initialize();
+byId('cancel-edit').addEventListener('click', () => { resetForm(); showStatus('Editing cancelled.'); });
+for (const filter of [categoryFilter, statusFilter]) filter.addEventListener('change', () => operation(loadData, 'Filters applied.'));
+byId('refresh-tasks').addEventListener('click', () => operation(loadData, 'Tasks and categories refreshed.'));
+operation(loadData, 'Tasks and categories loaded.');

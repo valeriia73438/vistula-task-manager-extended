@@ -3,26 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Task Manager</title>
+  <title>Task Manager Extended</title>
   <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <main>
-    <header><p class="eyebrow">TEAM PROJECT · IT</p><h1>Task Manager</h1><p>Vistula Student ID: <strong id="student-id">73438</strong></p></header>
-    <section class="panel" aria-labelledby="form-heading">
-      <h2 id="form-heading">New task</h2>
-      <form id="task-form">
-        <label for="task-title">Title</label>
-        <input id="task-title" name="title" required maxlength="200" placeholder="What needs to be done?">
-        <label for="task-description">Description</label>
-        <textarea id="task-description" name="description" rows="3" placeholder="Add details (optional)"></textarea>
-        <div class="actions"><button id="task-submit" type="submit">Add task</button><button id="cancel-edit" class="secondary" type="button" hidden>Cancel editing</button></div>
-      </form>
-    </section>
-    <p id="status-message" role="status" aria-live="polite"></p>
-    <section aria-labelledby="list-heading"><div class="list-heading"><h2 id="list-heading">Your tasks</h2><button id="refresh-tasks" type="button" class="secondary">Refresh</button></div><div id="task-list"></div></section>
-    <footer><a id="contribution-link" href="contribution.html">Team contribution</a></footer>
+    <header>
+      <p class="eyebrow">TEAM PROJECT · IT · EXTENDED</p>
+      <h1>Task Manager Extended</h1>
+      <p>Vistula Student ID: <strong id="student-id">73438</strong></p>
+      <a id="statistics-link" href="statistics.html">Statistics</a>
+    </header>
+    <p id="status-message" role="status" aria-live="polite">Loading tasks and categories…</p>
+    <div class="extended-layout">
+      <div>
+        <section class="panel" aria-labelledby="form-heading">
+          <h2 id="form-heading">New task</h2>
+          <form id="task-form">
+            <label for="task-title">Task title</label>
+            <input id="task-title" name="title" required maxlength="200" placeholder="What needs to be done?" disabled>
+            <label for="task-description">Description</label>
+            <textarea id="task-description" name="description" rows="3" placeholder="Add details (optional)" disabled></textarea>
+            <label for="task-category">Task category</label>
+            <select id="task-category" name="category" required disabled></select>
+            <div class="actions">
+              <button id="task-submit" type="submit" disabled>Add task</button>
+              <button id="cancel-edit" class="secondary" type="button" hidden>Cancel editing</button>
+            </div>
+          </form>
+        </section>
+        <section class="panel categories-panel" aria-labelledby="categories-heading">
+          <h2 id="categories-heading">Categories</h2>
+          <ul id="category-list"></ul>
+          <form id="category-form">
+            <label for="category-name">New category</label>
+            <input id="category-name" name="name" required maxlength="80" placeholder="For example, Group project" disabled>
+            <div class="actions"><button id="category-submit" type="submit" disabled>Add category</button></div>
+          </form>
+        </section>
+      </div>
+      <section class="panel" aria-labelledby="list-heading">
+        <div class="list-heading"><h2 id="list-heading">Your tasks</h2><button id="refresh-tasks" type="button" class="secondary" disabled>Refresh</button></div>
+        <div class="task-filters">
+          <div><label for="category-filter">Filter by category</label><select id="category-filter" disabled><option value="">All categories</option></select></div>
+          <div><label for="status-filter">Filter by status</label><select id="status-filter" disabled><option value="">All statuses</option><option value="false">Incomplete</option><option value="true">Completed</option></select></div>
+        </div>
+        <div id="task-list"></div>
+      </section>
+    </div>
+    <footer><a href="info.json">Application info</a></footer>
   </main>
 </body>
 </html>
