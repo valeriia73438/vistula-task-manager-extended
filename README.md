@@ -98,7 +98,9 @@ For the partner: import `listRows` from `./api.js`. Use `listRows('extended_task
 
 ## Completion status
 
-The separate Supabase tables and public demo policies are configured. Application deployment and live verification are in progress. Team collaboration is not complete until the incoming statistics PR is merged and verified.
+The application is published on GitHub Pages from the root of main with HTTPS. Separate Supabase tables, the foreign key, RLS policies and public demo grants are configured. On 6 December 2026, live REST API checks passed for CRUD, relational reads, combined filters, category changes, default completion status and foreign-key rejection. Browser checks on the published website passed for creating a category, task CRUD, editing title/description/category, both completion states, combined filters, persistence after reload, duplicate-category error/recovery, and info.json. Temporary verification tasks were deleted; Group project remains as an example category. API pagination was additionally tested with 1,101 mocked rows.
+
+**Remaining requirement:** the partner must add statistics.html through an incoming PR. The link is already present on the main page; the page will become available after that PR is merged. Add the incoming PR URL above and verify its live statistics before submission. The outgoing statistics PR is already merged. The advanced assignment is not fully complete yet.
 
 ## Submission and assessment
 
