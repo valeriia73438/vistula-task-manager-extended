@@ -45,3 +45,12 @@ select { width: 100%; padding: 12px; border: 1px solid #8296a8; border-radius: 7
 .extended-layout .list-heading { margin-top: 0; gap: 12px; }
 @media (max-width: 760px) { .extended-layout { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .task-filters { grid-template-columns: 1fr; } }
+
+/* Task colors also have text labels so they do not depend on color perception. */
+.task-item[data-color="red"] { border-left: 6px solid #d32f2f; }
+.task-item[data-color="orange"] { border-left: 6px solid #e67e22; }
+.task-item[data-color="yellow"] { border-left: 6px solid #d4ac0d; }
+.task-item[data-color="green"] { border-left: 6px solid #27864a; }
+.task-item[data-color="blue"] { border-left: 6px solid #2969c7; }
+.task-item[data-color="purple"] { border-left: 6px solid #8e44ad; }
+.task-color { color: #486074; font-size: .9rem; }

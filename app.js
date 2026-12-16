@@ -5,6 +5,11 @@ const taskForm = byId('task-form');
 const titleInput = byId('task-title');
 const descriptionInput = byId('task-description');
 const categoryInput = byId('task-category');
+const colorInput = byId('task-color');
+const colorSort = byId('color-sort');
+const taskColors = { none: 'No color', red: 'Red', orange: 'Orange', yellow: 'Yellow', green: 'Green', blue: 'Blue', purple: 'Purple' };
+const colorOrder = Object.keys(taskColors);
+const taskColor = task => Object.hasOwn(taskColors, task.color) ? task.color : 'none';
 const categoryForm = byId('category-form');
 const categoryName = byId('category-name');
 const categoryFilter = byId('category-filter');
@@ -29,6 +34,7 @@ function setBusy(value) {
   taskList.querySelectorAll('button').forEach(el => { el.disabled = value; });
   categoryFilter.disabled = value || !ready;
   statusFilter.disabled = value || !ready;
+  colorSort.disabled = value || !ready;
   byId('refresh-tasks').disabled = value;
 }
 
@@ -75,15 +81,21 @@ function renderTasks() {
     empty.textContent = 'No tasks match these filters.';
     taskList.append(empty);
   }
-  for (const task of tasks) {
+  const sortedTasks = [...tasks];
+  if (colorSort.value === 'color') {
+    sortedTasks.sort((a, b) => colorOrder.indexOf(taskColor(a)) - colorOrder.indexOf(taskColor(b)));
+  }
+  for (const task of sortedTasks) {
     const item = document.createElement('article');
     item.className = 'task-item';
     item.dataset.id = String(task.id);
+    item.dataset.color = taskColor(task);
     item.classList.toggle('completed', task.completed);
     for (const [tag, className, value] of [
       ['h3', 'task-title', task.title],
       ['p', 'task-description', task.description || ''],
       ['p', 'task-category', `Category: ${task.category?.name || categories.find(category => String(category.id) === String(task.category_id))?.name || 'Unavailable'}`],
+      ['p', 'task-color', `Color: ${taskColors[taskColor(task)]}`],
       ['span', 'task-status', task.completed ? 'Completed' : 'Incomplete']
     ]) {
       const el = document.createElement(tag);
@@ -124,7 +136,7 @@ function currentFilters() {
 async function loadData() {
   const [nextCategories, nextTasks] = await Promise.all([
     listRows('extended_categories', 'id,name'),
-    listRows('extended_tasks', 'id,title,description,completed,category_id,category:extended_categories(name)', currentFilters())
+    listRows('extended_tasks', 'id,title,description,completed,category_id,color,category:extended_categories(name)', currentFilters())
   ]);
   categories = nextCategories;
   tasks = nextTasks;
@@ -156,7 +168,7 @@ taskForm.addEventListener('submit', event => {
   if (!title) { showStatus('Please enter a task title.', true); titleInput.focus(); return; }
   if (!categories.some(category => String(category.id) === categoryInput.value)) { showStatus('Please select a category.', true); return; }
   const id = editingId;
-  const body = { title, description: descriptionInput.value.trim(), category_id: categoryInput.value };
+  const body = { title, description: descriptionInput.value.trim(), category_id: categoryInput.value, color: colorInput.value };
   return operation(async () => {
     const changed = await request('extended_tasks', {
       method: id === null ? 'POST' : 'PATCH',
@@ -191,6 +203,7 @@ taskList.addEventListener('click', event => {
     titleInput.value = task.title;
     descriptionInput.value = task.description || '';
     categoryInput.value = String(task.category_id);
+    colorInput.value = taskColor(task);
     byId('form-heading').textContent = 'Edit task';
     byId('task-submit').textContent = 'Save changes';
     byId('cancel-edit').hidden = false;
@@ -210,6 +223,7 @@ taskList.addEventListener('click', event => {
   }, deleting ? 'Task deleted.' : 'Task status updated.');
 });
 
+colorSort.addEventListener('change', renderTasks);
 byId('cancel-edit').addEventListener('click', () => { resetForm(); showStatus('Editing cancelled.'); });
 for (const filter of [categoryFilter, statusFilter]) filter.addEventListener('change', () => operation(loadData, 'Filters applied.'));
 byId('refresh-tasks').addEventListener('click', () => operation(loadData, 'Tasks and categories refreshed.'));

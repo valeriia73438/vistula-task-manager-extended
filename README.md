@@ -17,6 +17,7 @@ Built from my own basic Task Manager as permitted by the assignment. This is a s
 - Display category names with tasks using the PostgreSQL foreign-key relationship through the REST API.
 - Combine category and completion filters. Filtering is performed by the REST API.
 - Persist all changes after refreshing. Display useful API errors and allow retrying.
+- Choose and edit task colors, display labeled color marks, and group tasks using **Sort tasks → By color**. Color order: No color, Red, Orange, Yellow, Green, Blue, Purple; tasks within each color keep creation order. Sorting works with category/status filters.
 - Paginate REST reads so all matching rows can be loaded.
 
 HTML, CSS, and JavaScript modules; no build step, framework, login, or separate backend.
@@ -105,3 +106,14 @@ Both reciprocal statistics PRs are merged by their receiving repository owners. 
 ## Submission and assessment
 
 After all checks and both PRs are complete, submit only the main application URL in the advanced assignment's Online text submission. Be prepared to independently explain the database, keys, relationship, SQL queries, REST requests, filters, and JavaScript during the individual assessment.
+
+## Enable task colors on an existing database
+
+Run this once in the Supabase SQL Editor before using the updated application (or rerun `database.sql`):
+
+```sql
+alter table public.extended_tasks add column if not exists color text not null default 'none'
+  check (color in ('none', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'));
+```
+
+Existing tasks receive `none`. Colors are saved with tasks through the REST API. Sorting is performed locally after all filtered tasks have loaded.

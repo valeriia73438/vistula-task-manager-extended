@@ -11,6 +11,9 @@ create table if not exists public.extended_tasks (
   completed boolean not null default false,
   category_id bigint not null references public.extended_categories(id) on delete restrict
 );
+-- Also upgrades an existing Extended database; existing tasks receive 'none'.
+alter table public.extended_tasks add column if not exists color text not null default 'none'
+  check (color in ('none', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'));
 create index if not exists extended_tasks_category_idx on public.extended_tasks(category_id);
 insert into public.extended_categories(name) values ('University'), ('Work'), ('Personal')
 on conflict (name) do nothing;

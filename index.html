@@ -27,6 +27,10 @@
             <textarea id="task-description" name="description" rows="3" placeholder="Add details (optional)" disabled></textarea>
             <label for="task-category">Task category</label>
             <select id="task-category" name="category" required disabled></select>
+            <label for="task-color">Task color</label>
+            <select id="task-color" name="color" disabled>
+              <option value="none">No color</option><option value="red">Red</option><option value="orange">Orange</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="blue">Blue</option><option value="purple">Purple</option>
+            </select>
             <div class="actions">
               <button id="task-submit" type="submit" disabled>Add task</button>
               <button id="cancel-edit" class="secondary" type="button" hidden>Cancel editing</button>
@@ -48,6 +52,7 @@
         <div class="task-filters">
           <div><label for="category-filter">Filter by category</label><select id="category-filter" disabled><option value="">All categories</option></select></div>
           <div><label for="status-filter">Filter by status</label><select id="status-filter" disabled><option value="">All statuses</option><option value="false">Incomplete</option><option value="true">Completed</option></select></div>
+          <div><label for="color-sort">Sort tasks</label><select id="color-sort" disabled><option value="default">Creation order</option><option value="color">By color</option></select></div>
         </div>
         <div id="task-list"></div>
       </section>
